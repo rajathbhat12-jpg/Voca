@@ -80,6 +80,11 @@ button.big{padding:14px 26px;font-size:17px}
 .navactions button{white-space:nowrap}
 #welcome{min-height:70vh;display:flex;flex-direction:column;justify-content:center;text-align:center}
 #welcome h1{font-size:38px;line-height:1.2;margin:0 0 28px}
+#log .m.a{max-width:100%}
+.fblead{font-weight:500}.fbrow{margin-top:10px;font-size:15px}
+.fbrow span{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
+.fbrow.try{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px}
+.fbtail{margin-top:10px;color:var(--mut);font-size:14px}
 /* ---- v14 layout: one idea per screen, chunky buttons, bottom action bar ---- */
 button.pri{box-shadow:0 4px 0 color-mix(in srgb,var(--ac) 62%,#000);border-radius:16px;font-weight:700;letter-spacing:.01em}
 button.pri:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--ac) 62%,#000)}
@@ -100,7 +105,7 @@ button.block{display:block;width:100%;margin-top:18px}
 .wordcard .word{font-size:46px;margin:6px 0 8px;overflow-wrap:anywhere}
 .wordcard .def{font-size:18px}
 .speak{margin-top:14px;font-size:14px}
-.logcard{padding:12px}#log{max-height:200px}
+.logcard{padding:12px}#log{max-height:340px}
 .m.a.ok{background:color-mix(in srgb,var(--ok) 15%,var(--card));border:1px solid var(--ok)}
 .m.a.bad{background:color-mix(in srgb,var(--bad) 13%,var(--card));border:1px solid var(--bad)}
 .m.a.warn{background:color-mix(in srgb,var(--ac) 13%,var(--card));border:1px solid var(--ac)}
@@ -711,6 +716,17 @@ function finishQuiz(){
 $("rstart").onclick=()=>rAct();
 
 /* ---------- voice helpers ---------- */
+// Tidy text from the AI: trim, single spaces, capital first letter, always ends with . ! or ?
+function tidy(t){t=String(t||"").replace(/\s+/g," ").trim();if(!t)return "";t=t[0].toUpperCase()+t.slice(1);return /[.!?…"”')]$/.test(t)?t:t+".";}
+// Keep at most n sentences, so a rambling reply cannot flood the screen.
+function clipSentences(t,n){t=String(t||"").trim();const parts=t.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g)||[t];return parts.slice(0,n).join("").trim();}
+function logFeedback(kind,lead,note,fix,fixLabel,tail,extra){
+  const d=document.createElement("div");d.className="m a "+kind;d.style.scrollMarginBottom="96px";
+  const add=(cls,label,text)=>{if(!text)return;const e=document.createElement("div");e.className=cls;if(label){const l=document.createElement("span");l.textContent=label;e.appendChild(l);}e.appendChild(document.createTextNode(text));d.appendChild(e);};
+  add("fblead","",lead);add("fbrow","What to fix",note);add("fbrow try",fixLabel,fix);add("fbtail","",tail);add("fbtail","",extra);
+  $("log").appendChild(d);$("log").scrollTop=1e9;
+  try{if(current==="train")d.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}
+}
 let fbKind="";
 function log(who,t){const d=document.createElement("div");d.className="m "+(who==="a"?"a"+(fbKind?" "+fbKind:""):"u");if(who==="a")fbKind="";d.textContent=t;d.style.scrollMarginBottom="96px";$("log").appendChild(d);$("log").scrollTop=1e9;try{if(current==="train")d.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}}
 function micOut(t){const el=$("micCheckOut");if(el)el.textContent=t;}
@@ -983,7 +999,7 @@ async function handle(text,fromVoice){
   try{
     if(!sample)throw new Error("AI evaluator unavailable");
     status("Voca is checking your sentence…");
-    const out=await withTimeout(sample(`You are Voca, a careful vocabulary and writing coach. Target word: "${w.w}" meaning "${w.d}". Learner sentence: "${text}". Evaluate strictly. Requirements: (1) Accept the target word itself OR a grammatically correct inflected form of the same word (for example, scrutinize, scrutinizes, scrutinized, scrutinizing). Do not require the base form when the sentence naturally requires another tense or grammatical form. Do not accept merely related words with a different part of speech or meaning. (2) The response must be a genuine sentence with at least four words; repeating only the target word is NOT a sentence and is NOT correct. (3) Judge whether the target word is used with the right meaning and naturally in context. (4) If the target word is misspelled, identify the learner's spelling and provide the correct spelling; do not mark correct. (5) If the sentence is too short or only repeats the word, ask for a full sentence. (6) Also check grammar, verb tense, subject-verb agreement, articles, prepositions and word order across the whole sentence. If there is ANY grammatical error, set grammarOk to false, put the corrected full sentence in "corrected" (keep the learner's meaning and keep the target word), and name the fix briefly in "grammarNote" (for example: use went instead of goes for past tense). Never tell the learner to move on when there is a grammar error. Set grammarOk to true only when the whole sentence is grammatically correct. ${lvNote}Be supportive but never praise an incorrect answer as correct. If correct is false, you MUST always say what was wrong in "grammarNote" and give a full corrected sentence that uses the target word in "corrected"; never reply with encouragement alone.  Vary encouraging feedback. ${hint}Reply ONLY valid JSON with keys: {"correct":boolean,"feedback":"one or two short spoken sentences","better":"a corrected example sentence, or empty string","spellingCorrection":"wrong spelling → correct spelling, or empty string","tooShort":boolean,"grammarOk":boolean,"corrected":"corrected full sentence, or empty string","grammarNote":"short explanation of the fix, or empty string"}.`,{cache:false}),20000);
+    const out=await withTimeout(sample(`You are Voca, a careful vocabulary and writing coach. Target word: "${w.w}" meaning "${w.d}". Learner sentence: "${text}". Evaluate strictly. Requirements: (1) Accept the target word itself OR a grammatically correct inflected form of the same word (for example, scrutinize, scrutinizes, scrutinized, scrutinizing). Do not require the base form when the sentence naturally requires another tense or grammatical form. Do not accept merely related words with a different part of speech or meaning. (2) The response must be a genuine sentence with at least four words; repeating only the target word is NOT a sentence and is NOT correct. (3) Judge whether the target word is used with the right meaning and naturally in context. (4) If the target word is misspelled, identify the learner's spelling and provide the correct spelling; do not mark correct. (5) If the sentence is too short or only repeats the word, ask for a full sentence. (6) Also check grammar, verb tense, subject-verb agreement, articles, prepositions and word order across the whole sentence. If there is ANY grammatical error, set grammarOk to false, put the corrected full sentence in "corrected" (keep the learner's meaning and keep the target word), and name the fix briefly in "grammarNote" (for example: use went instead of goes for past tense). Never tell the learner to move on when there is a grammar error. Set grammarOk to true only when the whole sentence is grammatically correct. ${lvNote}Be supportive but never praise an incorrect answer as correct. If correct is false, you MUST always say what was wrong in "grammarNote" and give a full corrected sentence that uses the target word in "corrected"; never reply with encouragement alone. Write "feedback" and "grammarNote" as complete sentences with correct capitalisation and punctuation, each under 20 words, and end "corrected" with a full stop.  Vary encouraging feedback. ${hint}Reply ONLY valid JSON with keys: {"correct":boolean,"feedback":"one or two short spoken sentences","better":"a corrected example sentence, or empty string","spellingCorrection":"wrong spelling → correct spelling, or empty string","tooShort":boolean,"grammarOk":boolean,"corrected":"corrected full sentence, or empty string","grammarNote":"one short instruction telling the learner what to change, starting with a verb such as Use, Add or Change (for example: Use went instead of goes), or empty string"}.`,{cache:false}),20000);
     r=JSON.parse(out.text.replace(/```json|```/g,"").trim());
     // Apply deterministic safeguards even if the model is overly generous.
     if(fromVoice)r.spellingCorrection="";   // a spoken word can't be "misspelled"
@@ -1023,18 +1039,18 @@ async function handle(text,fromVoice){
   $("score").textContent=`Score ${score}/${tried}`;
   const unl=r.correct&&was<100&&xp>=100&&!mastered;
   busy=false; status(grammarIssue?(gain?`Word used correctly, but there's a grammar fix. +${gain} XP.`:"Word used correctly, but there's still a grammar fix. No extra XP."):"");
-  let spoken;
-  if(grammarIssue){
-    const fix=r.corrected||r.better;
-    spoken=`${r.feedback||"You used the word well, but there is a grammar slip."} ${r.grammarNote?r.grammarNote.replace(/[.!?]*$/,"")+". ":""}${fix?"A corrected version is: "+fix+" ":""}Try saying it that way, or say next when you are ready.`+(unl?" You've unlocked the level-up test!":"");
-  }else{
-    const note=(!r.correct&&r.grammarNote)?r.grammarNote.replace(/[.!?]*$/,"")+". ":"";
-    const model=!r.correct?(r.corrected||r.better||w.e):"";
-    const lead=model?(r.corrected?"A corrected version is: ":"Here's a model sentence: "):"";
-    spoken=r.feedback+" "+note+(model?lead+model+" ":"")+(r.correct?"Say next for another word.":"Want to try again?")+(unl?" You've unlocked the level-up test!":"");
-  }
-  fbKind=grammarIssue?"warn":r.correct?"ok":"bad";
-  await say(spoken);
+  // Build the feedback as separate parts (verdict / what to fix / try this / next step) instead of one long run-on paragraph.
+  const lead=tidy(clipSentences(r.feedback||(grammarIssue?"You used the word well, but there is a grammar slip.":""),2));
+  const note=(grammarIssue||!r.correct)?tidy(clipSentences(r.grammarNote||"",1)):"";
+  const fix=grammarIssue?tidy(r.corrected||r.better||""):(!r.correct?tidy(r.corrected||r.better||w.e):"");
+  const fixLabel=(r.corrected&&(grammarIssue||!r.correct))?"Try this":"Example";
+  const tail=grammarIssue?"Say it that way, or tap Next when you are ready.":r.correct?"Tap Next for another word.":"Want to try again?";
+  const extra=unl?"You've unlocked the level-up test!":"";
+  const kind=grammarIssue?"warn":r.correct?"ok":"bad";
+  fbKind="";
+  logFeedback(kind,lead,note,fix,fixLabel,tail,extra);
+  const spoken=[lead,note,fix?(fixLabel==="Try this"?"A corrected version is: ":"Here's an example sentence: ")+fix:"",tail,extra].filter(Boolean).join(" ");
+  await say(spoken,undefined,true);   // quiet: the structured message above is already in the log
   if(my===session)autoListen();
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
