@@ -199,6 +199,13 @@ button.block{display:block;width:100%;margin-top:18px}
     <p class="sub" style="margin:10px 0 0">Microphone permission is requested when you enable it. Voca does not keep the microphone open: it listens only while the mic button is lit, and you can turn access off here.</p>
   </div>
   <div class="card">
+    <h2>Speaking accent</h2>
+    <div class="settingrow">
+      <div><b>What Voca listens for</b><small>Pick the accent closest to yours if it keeps mishearing you</small></div>
+      <select id="recLang" aria-label="Speaking accent"></select>
+    </div>
+  </div>
+  <div class="card">
     <h2>Appearance</h2>
     <div class="settingrow">
       <div><b>Dark mode</b><small>Switch between light and dark themes</small></div>
@@ -240,7 +247,7 @@ button.block{display:block;width:100%;margin-top:18px}
   </div>
   <div class="card logcard"><div id="log" aria-live="polite"></div></div>
   <form id="f" novalidate><input id="t" type="text" placeholder="Or type your sentence…" autocomplete="off"><button id="send" type="button">Send</button></form>
-  <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="pron">🗣️ Practise pronunciation</button><button id="slow" class="hide">🔊 Hear it again, slowly</button></div>
+  <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="pron">🗣️ Practise pronunciation</button><button id="slow" class="hide">🔊 Hear it again, slowly</button><button id="pronOk" class="hide">✓ I said it correctly</button></div>
   <div id="status"></div><p id="saveStatus" class="sub" style="text-align:center;margin:2px 0 0;font-size:12px">Progress saves automatically on this device.</p>
   <details class="tips"><summary>Tips</summary><p class="sub">Allow microphone access once in Settings, then tap the mic to speak. Voca listens only while the mic button is lit. Say “next” or “repeat” any time.</p></details>
   <div class="bottombar"><button id="mic" class="pri" type="button" aria-label="Speak">🎙️</button><button id="next" type="button">Next ›</button></div>
@@ -370,6 +377,7 @@ advanced:[
 {w:"inscrutable",d:"impossible to understand or interpret",e:"His inscrutable expression gave nothing away."},
 {w:"mercurial",d:"unpredictable in mood or behaviour",e:"The mercurial founder changed strategy every week."}]
 };
+const RECLANGS=[["auto","Automatic"],["en-IN","English (India)"],["en-US","English (United States)"],["en-GB","English (United Kingdom)"],["en-AU","English (Australia)"],["en-CA","English (Canada)"]];
 const LV=["novice","beginner","intermediate","advanced"];const cap=s=>s[0].toUpperCase()+s.slice(1);
 let micStream=null,micEnabled=false,micOptOut=false,micTest=false,sampleSettled=false,tbarMax=0,voiceSettings={voiceURI:"",volume:1,rate:.95,theme:""};
 let xp=0,mastered=false,rAct=()=>{},level="beginner",words=[],i=-1,score=0,tried=0,qi=0,qs=0,session=0,busy=false,listening=false,got=false,rec=null,dict=null,sample=null,pronunciationMode=false,wordStats={},reviewCounts={},credit={},wrongStreak=0,easyDismissed=false;
@@ -644,6 +652,7 @@ $("volumeSlider").oninput=e=>{
   $("volumeValue").textContent=Math.round(voiceSettings.volume*100)+"%";
   saveSettings();
 };
+(function(){const sel=$("recLang");sel.innerHTML=RECLANGS.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");sel.onchange=e=>{voiceSettings.recLang=e.target.value;saveSettings();};})();
 $("voiceSelect").onchange=e=>{voiceSettings.voiceURI=e.target.value;voiceSettings.manual=true;saveSettings();};
 $("rateSlider").oninput=e=>{
   voiceSettings.rate=Number(e.target.value);
@@ -794,20 +803,24 @@ async function startMic(delay){
     return;
   }
   if(!SR){status(IN_APP?"This in-app browser can’t do speech recognition. Open this page in Chrome or Safari itself, or type your answer below.":"Voice input isn’t available in this browser — type your answer below.");return;}
-  const my=session; let finalText="",lastHeard="",errCode="",t0=0,gotAudio=false,gotSpeech=false;
+  const my=session; let finalText="",finalCands=[],lastHeard="",errCode="",t0=0,gotAudio=false,gotSpeech=false;
   // The recognition object is created and started inside the tap itself (phones insist on this).
   // Only wait if Lexi was speaking when the tap happened, so the phone can switch from speaking to listening.
   if(delay)await wait(delay);
   if(my!==session)return;
   const begin=lang=>{
     const r=new SR();rec=r;let retried=false;
-    r.lang=lang;r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+    r.lang=lang;r.interimResults=true;r.continuous=false;r.maxAlternatives=5;
     r.onstart=()=>{t0=Date.now();if(!micEnabled){micEnabled=true;updateMicSettingUI();}};
     r.onaudiostart=()=>{gotAudio=true;};
     r.onspeechstart=()=>{gotSpeech=true;};
     r.onresult=e=>{   // rebuild from every result each time: some phones resend earlier results
-      let f="",it="";for(let k=0;k<e.results.length;k++){const x=e.results[k];if(x.isFinal)f+=x[0].transcript;else it+=x[0].transcript;}
-      if(f)finalText=f;lastHeard=(f+it).trim()||lastHeard;status("Hearing: "+(f+it));
+      let f="",it="",prefix="",alts=[];
+      for(let k=0;k<e.results.length;k++){const x=e.results[k];
+        if(x.isFinal){prefix=f;f+=x[0].transcript;alts=[];for(let j=0;j<x.length;j++)alts.push(x[j].transcript);}
+        else it+=x[0].transcript;}
+      if(f){finalText=f;finalCands=alts.map(a=>prefix+a);}
+      lastHeard=(f+it).trim()||lastHeard;status("Hearing: "+(f+it));
     };
     r.onerror=e=>{
       errCode=e.error;
@@ -823,7 +836,7 @@ async function startMic(delay){
       if(retried)return;   // a second attempt took over
       micOff();rec=null;
       // Some phones never mark a result as final; fall back to the last words heard.
-      const text=(finalText||lastHeard).trim();
+      const text=(finalCands.length?pickBest(finalCands,words[i]&&words[i].w):(finalText||lastHeard)).trim();
       const quick=t0&&Date.now()-t0<700&&!gotAudio&&!errCode;
       if(micTest){micTest=false;
         const parts="Mic opened: "+(gotAudio?"yes":"no")+" · Heard speech: "+(gotSpeech?"yes":"no")+" · Text: "+(text?"yes":"no");
@@ -836,7 +849,7 @@ async function startMic(delay){
     };
     r.start();
   };
-  try{begin(/^en/i.test(navigator.language||"")?navigator.language:"en-US");listening=true;$("mic").classList.add("on");status("Listening… speak now");}
+  try{begin(getRecLang());listening=true;$("mic").classList.add("on");status("Listening… speak now");}
   catch(e){status("Couldn’t start the mic — type below.");}
 }
 function autoListen(){ if(!dict&&SR&&!IS_ANDROID&&!IS_IOS)startMic();   // phones only allow the mic to start from a tap
@@ -866,7 +879,7 @@ function startTraining(l){
   i=-1;score=0;tried=0;refreshBasicNote();tbarMax=0;$("score").textContent="Score 0/0";$("log").innerHTML="";show("train");unlock();updateXp();next();
 }
 async function next(){
-  setPron(false); session++; stopMic(); try{speechSynthesis.cancel();}catch(e){}
+  setPron(false); $("pronOk").classList.add("hide"); pronMisses=0; session++; stopMic(); try{speechSynthesis.cancel();}catch(e){}
   if(i+1>=words.length)return finish();
   const my=session; i++; const w=words[i];
   tbarMax=Math.max(tbarMax,i/words.length);$("tbar").style.width=(tbarMax*100)+"%"; $("word").textContent=w.w; $("def").textContent=w.d;save();
@@ -886,12 +899,19 @@ function finish(){
   $("dtest").classList.toggle("hide",!(xp>=100&&!mastered));
   if(score)confetti(); show("done");
 }
+let pronMisses=0;
 function evaluatePronunciation(transcript){
-  setPron(false);const target=words[i]?.w||"";const heard=transcript.toLowerCase().replace(/[^a-z\s]/g,"").trim();
-  const matched=heard.split(/\s+/).some(x=>x===target.toLowerCase());
+  setPron(false);const target=words[i]?.w||"";const tk=normaliseWords(transcript);
+  const exact=tk.includes(target.toLowerCase()),close=!exact&&!!findHeardAs(tk,target.toLowerCase());
   log("u",transcript);
-  if(matched){say(`Nice attempt! The speech recogniser heard ${target}. That is a useful first check, though it cannot score individual sounds.`);}
-  else{say(`Good effort. I heard ${transcript}, rather than ${target}. Listen to the word again, say it slowly, then try once more.`);}
+  $("pronOk").classList.add("hide");
+  if(exact){pronMisses=0;say(`Nice! I heard ${target}. This is a useful first check, though it cannot score individual sounds.`);}
+  else if(close){pronMisses=0;say(`That sounded close. I heard “${transcript.trim()}”, which is a near match for ${target}. Accents differ and speech recognition can mishear rare words, so I am counting it.`);}
+  else{
+    pronMisses++;$("pronOk").classList.remove("hide");
+    const tip=pronMisses>=2?" If it keeps mishearing you, try a different accent under Settings, Speaking accent.":"";
+    say(`I heard “${transcript.trim()}”, not ${target}. Speech recognition is not perfect with accents and rare words. Listen again and try once more, or tap “I said it correctly” if you are sure.${tip}`);
+  }
   status("Pronunciation check uses speech recognition, not phoneme-level scoring.");
 }
 function normaliseWords(text){
@@ -934,13 +954,46 @@ function findMisspelling(tokens,target){
 }
 // Speech recognition often mishears rare words ("pellucid" -> "pelusid"). For spoken answers only, a close non-word counts as the target.
 // Real derived words ("essentially" for "essential") are left alone so they are not credited by mistake.
+// Rough "how it sounds" spelling, used only to compare what the speech engine wrote with the target word.
+function phon(w){
+  return String(w).toLowerCase().replace(/[^a-z]/g,"")
+    .replace(/ph/g,"f").replace(/ck/g,"k").replace(/ch/g,"k").replace(/kn/g,"n").replace(/wr/g,"r").replace(/ps/g,"s")
+    .replace(/c(?=[eiy])/g,"s").replace(/c/g,"k").replace(/q/g,"k").replace(/x/g,"ks").replace(/y/g,"i").replace(/(.)\1+/g,"$1");
+}
+// Spoken answers only: the speech engine may write a rare word wrongly ("femeral") or split it ("sick of ant").
+// Returns the heard word or phrase (tokens joined by one space) that most likely means the target, or "".
 function findHeardAs(tokens,target){
   const accepted=targetWordForms(target),stem=target.replace(/e$/,"");
   const derived=/^(s|es|d|ed|ing|ly|ness|ity|er|ers|ion|ions|ment|al|ally|y)$/;
   const max=target.length>=7?Math.max(2,Math.round(target.length*.34)):1;
-  return tokens.find(t=>t.length>=4&&!accepted.has(t)&&!ALLWORDS.has(t)
+  const pt=phon(target),pmax=pt.length>=6?1:0;
+  const short=target.length<8;   // short words are usually common, so only an identical-sounding spelling counts (protect is not project)
+  const one=tokens.find(t=>t.length>=4&&!accepted.has(t)&&!ALLWORDS.has(t)
     &&!(t.startsWith(stem)&&derived.test(t.slice(stem.length)))
-    &&Math.abs(t.length-target.length)<=3&&editDistance(t,target)<=max)||"";
+    &&Math.abs(t.length-target.length)<=3&&(short?phon(t)===pt:(editDistance(t,target)<=max||editDistance(phon(t),pt)<=pmax)));
+  if(one)return one;
+  if(short)return "";
+  for(const n of [2,3]){
+    for(let k=0;k+n<=tokens.length;k++){
+      const span=tokens.slice(k,k+n),joined=span.join("");
+      if(joined.length>=5&&span.every(x=>!accepted.has(x))&&!ALLWORDS.has(joined)&&Math.abs(joined.length-target.length)<=3&&editDistance(phon(joined),pt)<=1)return span.join(" ");
+    }
+  }
+  return "";
+}
+// Of the speech engine's alternative transcriptions, prefer one that contains the target word (or a close mishearing of it).
+function pickBest(cands,target){
+  if(!target||!cands.length)return cands[0]||"";
+  const forms=targetWordForms(target.toLowerCase());let best=cands[0],bs=-1;
+  cands.forEach(c=>{const tk=normaliseWords(c);const sc=tk.some(t=>forms.has(t))?3:findHeardAs(tk,target.toLowerCase())?2:0;if(sc>bs){bs=sc;best=c;}});
+  return best;
+}
+// Which English accent the speech engine should expect.
+function getRecLang(){
+  const v=voiceSettings.recLang;if(v&&v!=="auto")return v;
+  let tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"";}catch(e){}
+  if(/^Asia\/(Kolkata|Calcutta)$/.test(tz))return "en-IN";
+  return /^en/i.test(navigator.language||"")?navigator.language:"en-US";
 }
 // A real sentence needs the target word plus other words; "reluctant reluctant reluctant reluctant" is not one.
 function isRealSentence(tokens,accepted){
@@ -974,7 +1027,7 @@ async function handle(text,fromVoice){
     // A spoken word can't be misspelled, but it can be misheard: swap a close-sounding non-word for the target and say so.
     const heard=findHeardAs(tokens,target);
     if(heard){
-      text=text.replace(new RegExp("\\b"+heard.replace(/[^a-z'-]/g,"")+"\\b","i"),w.w);
+      text=text.replace(new RegExp("\\b"+heard.split(" ").map(x=>x.replace(/[^a-z'-]/g,"")).join("[^A-Za-z']+")+"\\b","i"),w.w);
       tokens=normaliseWords(text);exact=true;
       log("a",`I heard “${heard}” and counted it as “${w.w}”. That is your browser’s speech recognition mishearing a rare word, not a mistake by you, so your answer is being scored as if you said “${w.w}”.`);
     }
@@ -1069,6 +1122,7 @@ async function pronRound(first){
   if(dict){status("Your turn: tap the mic and say the word out loud.");}   // dictation can only start from a tap
   else{session++;startMic();status("Pronunciation practice: say the word on its own.");}
 }
+$("pronOk").onclick=()=>{$("pronOk").classList.add("hide");pronMisses=0;say("Great, keep going. Tap Next for another word, or practise this one again.");};
 $("pron").onclick=()=>pronRound(true);
 $("slow").onclick=()=>pronRound(false);
 $("mic").onclick=()=>{unlock(); const wasSpeaking=!!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)); try{speechSynthesis.cancel();}catch(e){} if(listening){session++;stopMic();status("Paused.");} else {session++;startMic(wasSpeaking?250:0);} };
@@ -1123,6 +1177,7 @@ function populateVoices(){
   else{const preferred=bestVoice(voices)||voices[0];if(preferred){sel.value=preferred.voiceURI;voiceSettings.voiceURI=preferred.voiceURI;saveSettings();}}
 }
 function syncSettingsUI(){
+  $("recLang").value=voiceSettings.recLang||"auto";
   $("volumeSlider").value=voiceSettings.volume;
   $("volumeValue").textContent=Math.round(voiceSettings.volume*100)+"%";
   $("rateSlider").value=voiceSettings.rate||.95;
