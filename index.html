@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Voca – Your Personal Vocabulary Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap">
 <style>
 :root{--bg:#faf8f4;--fg:#1d1b18;--mut:#6b665e;--card:#fff;--ac:#c2410c;--acfg:#fff;--bd:#e6e1d8;--ok:#15803d;--bad:#b91c1c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17150f;--fg:#f3efe7;--mut:#a39d91;--card:#221f18;--ac:#f97316;--acfg:#1a1208;--bd:#38332a;--ok:#4ade80;--bad:#f87171;color-scheme:dark}}
@@ -79,7 +81,9 @@ button.big{padding:14px 26px;font-size:17px}
 @media (max-width:480px){.brand span{display:none}}
 .navactions button{white-space:nowrap}
 #welcome{min-height:70vh;display:flex;flex-direction:column;justify-content:center;text-align:center}
-#welcome h1{font-size:38px;line-height:1.2;margin:0 0 28px}
+#welcome h1{font-size:40px;line-height:1.15;margin:0 0 10px}
+#welcome h1 em{font-style:italic}
+#welcome .tagline{font-size:20px;font-weight:600;color:var(--mut);margin:0 0 30px}
 #log .m.a{max-width:100%}
 .fblead{font-weight:500}.fbrow{margin-top:10px;font-size:15px}
 .fbrow span{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
@@ -118,6 +122,99 @@ button.block{display:block;width:100%;margin-top:18px}
 #mic::after{content:" Tap to speak";font-size:16px}#mic.on::after{content:" Listening…"}
 #next{flex:none;height:56px;border-radius:16px;padding:0 20px;font-weight:600}
 .opt{border-width:2px;border-bottom-width:4px;border-radius:14px;padding:14px 16px}
+
+/* ================= Clay style (v15): soft, chunky, toy-like. Visual design only. ================= */
+:root{--font:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+ --c-peach:#FDBCB4;--c-blue:#ADD8E6;--c-mint:#98FF98;--c-lav:#E6E6FA;--c-pink:#FFD1DC;--c-sage:#B5EAD7;--c-pink-deep:#EC4899;
+ --bg:#F0E6FA;--fg:#374151;--mut:#4B5563;--card:#E6E6FA;--ac:#5B21B6;--acfg:#374151;--bd:#D9CCF0;--ok:#166534;--bad:#9F1239;
+ --rim:#7C6F9B;--rim-w:rgba(255,255,255,.5);--focus:#6D28D9;--on-fill:#374151;
+ --track:rgba(255,255,255,.5);--field:rgba(255,255,255,.72);--bubble:rgba(255,255,255,.66);
+ --fb-ok:#CFF8D6;--fb-bad:#FFD1DC;--fb-warn:#FFE3DE;
+ --clay-shadow:inset -4px -4px 8px rgba(0,0,0,.1),8px 8px 16px rgba(0,0,0,.15);
+ --clay-sm:inset -2px -2px 5px rgba(0,0,0,.1),4px 4px 9px rgba(0,0,0,.15);
+ --clay-press:inset 4px 4px 8px rgba(0,0,0,.12),2px 2px 4px rgba(0,0,0,.1);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1F1630;--fg:#F3ECFF;--mut:#C9BCE6;--card:#2E2147;--ac:#D8B4FE;--acfg:#374151;--bd:#46346A;--ok:#86EFAC;--bad:#FDA4AF;--rim:#A78BCB;--rim-w:rgba(255,255,255,.14);--focus:#C4B5FD;--track:rgba(255,255,255,.12);--field:rgba(255,255,255,.08);--bubble:rgba(255,255,255,.09);--fb-ok:#284A3E;--fb-bad:#4D2440;--fb-warn:#4A3036;--clay-shadow:inset -4px -4px 8px rgba(0,0,0,.3),inset 3px 3px 6px rgba(255,255,255,.05),8px 8px 16px rgba(0,0,0,.45);--clay-sm:inset -2px -2px 5px rgba(0,0,0,.3),inset 2px 2px 4px rgba(255,255,255,.05),4px 4px 9px rgba(0,0,0,.4);--clay-press:inset 4px 4px 8px rgba(0,0,0,.4),2px 2px 4px rgba(0,0,0,.3);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1F1630;--fg:#F3ECFF;--mut:#C9BCE6;--card:#2E2147;--ac:#D8B4FE;--acfg:#374151;--bd:#46346A;--ok:#86EFAC;--bad:#FDA4AF;--rim:#A78BCB;--rim-w:rgba(255,255,255,.14);--focus:#C4B5FD;--track:rgba(255,255,255,.12);--field:rgba(255,255,255,.08);--bubble:rgba(255,255,255,.09);--fb-ok:#284A3E;--fb-bad:#4D2440;--fb-warn:#4A3036;--clay-shadow:inset -4px -4px 8px rgba(0,0,0,.3),inset 3px 3px 6px rgba(255,255,255,.05),8px 8px 16px rgba(0,0,0,.45);--clay-sm:inset -2px -2px 5px rgba(0,0,0,.3),inset 2px 2px 4px rgba(255,255,255,.05),4px 4px 9px rgba(0,0,0,.4);--clay-press:inset 4px 4px 8px rgba(0,0,0,.4),2px 2px 4px rgba(0,0,0,.3);color-scheme:dark}
+
+body{font-family:var(--font);background:var(--bg);color:var(--fg)}
+h1,h2,.word,.herotitle,.sec,.stats b,.tile,.brand{font-family:var(--font);font-weight:800;letter-spacing:-.02em}
+h2{font-weight:700}
+.brand{font-size:20px}
+
+/* cards: thick translucent rim + inner shade + soft drop shadow */
+.card{background:var(--card);border:4px solid var(--rim-w);border-radius:24px;padding:20px;box-shadow:var(--clay-shadow)}
+.ucard{background:var(--fb-ok);border-color:var(--rim-w)}
+.stats b{font-size:26px}
+.unlockrow{border-top:3px solid var(--rim-w)}
+.settingrow{border-bottom:3px solid var(--rim-w)}
+
+/* buttons */
+button{font-family:var(--font);font-weight:700;color:var(--on-fill);background:var(--c-blue);border:4px solid var(--rim-w);border-radius:16px;box-shadow:var(--clay-sm);transition:transform 200ms ease-out,box-shadow 200ms ease-out}
+button.pri{background:var(--c-peach);color:var(--on-fill);border:4px solid var(--rim-w);border-radius:16px;box-shadow:var(--clay-shadow);letter-spacing:0}
+button.big{padding:18px 32px;font-size:19px}
+button:active,button.pri:active{transform:scale(.97);box-shadow:var(--clay-press)}
+button:disabled{opacity:.6;cursor:not-allowed}
+.linkbtn{background:none;border:0;box-shadow:none;color:var(--mut);font-weight:600}
+.linkbtn:hover,.linkbtn:active{transform:none;box-shadow:none}
+@media (hover:hover){button:hover:not(:disabled):not(.linkbtn){transform:scale(1.05)}}
+#mic{background:var(--c-peach);color:var(--on-fill);border:4px solid var(--rim-w);height:60px;box-shadow:var(--clay-shadow)}
+#mic.on{background:var(--c-mint);animation:clayPulse 1.4s ease-in-out infinite}
+@keyframes clayPulse{50%{box-shadow:var(--clay-shadow),0 0 0 12px rgba(152,255,152,.45)}}
+#next{height:60px;border-radius:16px}
+.navactions button{border-radius:14px;box-shadow:var(--clay-sm);padding:8px 14px}
+
+/* inputs: slightly pressed-in, darker rim so the edge is visible */
+input,.settingrow select{background:var(--field);color:var(--fg);border:3px solid var(--rim);border-radius:16px;box-shadow:inset 2px 2px 5px rgba(0,0,0,.1);font-family:var(--font)}
+input{padding:12px 16px}
+.settingrow select{padding:10px;border-radius:14px}
+input::placeholder{color:var(--mut);opacity:1}
+
+/* quiz and test answers */
+.opt{background:var(--field);color:var(--fg);border:3px solid var(--rim);border-bottom-width:5px;border-radius:18px;box-shadow:var(--clay-sm);font-weight:600;padding:14px 16px}
+.opt.good{background:var(--fb-ok);border-color:var(--ok);color:var(--fg)}
+.opt.bad{background:var(--fb-bad);border-color:var(--bad);color:var(--fg)}
+.opt.good::before{color:var(--ok)}.opt.bad::before{color:var(--bad)}
+
+/* progress */
+.bar{height:14px;border-radius:9999px;background:var(--track);box-shadow:inset 2px 2px 4px rgba(0,0,0,.1)}
+.bar i{border-radius:9999px;background:linear-gradient(90deg,var(--c-pink),var(--c-pink-deep))}
+.tprog{height:18px}.xpbar{height:12px}
+.dots i{background:var(--track);box-shadow:inset 1px 1px 2px rgba(0,0,0,.15)}.dots i.on{background:var(--ac)}
+
+/* intro tiles: a different clay colour per card */
+.tile{background:var(--c-peach);color:var(--on-fill);border:4px solid var(--rim-w);border-radius:22px;box-shadow:var(--clay-shadow);font-size:30px}
+.slide[data-i="1"] .tile{background:var(--c-blue)}.slide[data-i="2"] .tile{background:var(--c-mint)}
+.slide[data-i="3"] .tile{background:var(--c-lav)}.slide[data-i="4"] .tile{background:var(--c-pink)}
+.slide h1 .hl,#welcome .hl{color:var(--ac)}
+
+/* chat and feedback */
+.m{border-radius:20px}
+.a{background:var(--bubble);color:var(--fg)}
+.u{background:var(--c-blue);color:var(--on-fill);border:3px solid var(--rim-w);box-shadow:var(--clay-sm)}
+.m.a.ok{background:var(--fb-ok);border:3px solid var(--ok)}
+.m.a.bad{background:var(--fb-bad);border:3px solid var(--bad)}
+.m.a.warn{background:var(--fb-warn);border:3px solid var(--ac)}
+.fbrow.try{background:var(--field);border:3px solid var(--rim-w);border-radius:14px}
+.bottombar{background:var(--bg);border-top:4px solid var(--rim-w);box-shadow:0 -6px 14px rgba(0,0,0,.06)}
+.wordcard .word{font-weight:800}
+
+/* keyboard focus, always visible */
+:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.switch{background:var(--track);border:3px solid var(--rim);box-shadow:inset 2px 2px 4px rgba(0,0,0,.12)}
+.switch::before{background:var(--on-fill);box-shadow:var(--clay-sm)}
+.switch:checked{background:var(--c-mint);border-color:var(--ok)}.switch:checked::before{background:var(--on-fill)}
+.switch:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.settingrow input[type=range]{accent-color:var(--ac)}
+
+@media (max-width:420px){
+ .card{border-width:3px;padding:16px;border-radius:22px}
+ button,button.pri,#mic,.tile{border-width:3px}
+ button.big{padding:16px 24px}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+ #cv{display:none}
+}
 </style></head>
 <body><canvas id="cv"></canvas><main>
 
@@ -132,7 +229,8 @@ button.block{display:block;width:100%;margin-top:18px}
 <section id="homePage">
   <!-- First visit, step 0: a plain welcome -->
   <div id="welcome" class="hide">
-    <h1>Hey, I am Voca,<br>your personal vocabulary coach.</h1>
+    <h1>Hey, I am <em>Voca</em>!</h1>
+    <p class="tagline">Your personal vocabulary coach</p>
     <button class="pri big block" id="welcomeGo" type="button">Get started</button>
   </div>
 
@@ -243,14 +341,14 @@ button.block{display:block;width:100%;margin-top:18px}
     <span class="score" id="score">Score 0/0</span>
     <p class="word" id="word"></p>
     <p class="def" id="def"></p>
-    <button id="rep" class="speak" type="button" aria-label="Hear the word again">🔊 Hear it again</button>
+    <button id="rep" class="speak" type="button">🔊 Hear it again</button>
   </div>
   <div class="card logcard"><div id="log" aria-live="polite"></div></div>
-  <form id="f" novalidate><input id="t" type="text" placeholder="Or type your sentence…" autocomplete="off"><button id="send" type="button">Send</button></form>
+  <form id="f" novalidate><input id="t" type="text" placeholder="Or type your sentence…" aria-label="Your sentence" autocomplete="off"><button id="send" type="button">Send</button></form>
   <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="pron">🗣️ Practise pronunciation</button><button id="slow" class="hide">🔊 Hear it again, slowly</button><button id="pronOk" class="hide">✓ I said it correctly</button></div>
   <div id="status"></div><p id="saveStatus" class="sub" style="text-align:center;margin:2px 0 0;font-size:12px">Progress saves automatically on this device.</p>
   <details class="tips"><summary>Tips</summary><p class="sub">Allow microphone access once in Settings, then tap the mic to speak. Voca listens only while the mic button is lit. Say “next” or “repeat” any time.</p></details>
-  <div class="bottombar"><button id="mic" class="pri" type="button" aria-label="Speak">🎙️</button><button id="next" type="button">Next ›</button></div>
+  <div class="bottombar"><button id="mic" class="pri" type="button" aria-label="Tap to speak">🎙️</button><button id="next" type="button">Next ›</button></div>
 </section>
 
 <section id="test" class="hide">
